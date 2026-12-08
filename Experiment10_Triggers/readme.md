@@ -70,9 +70,13 @@ SELECT * FROM employee_log;
 
 
 **Expected Output:**
-<img width="403" height="271" alt="WhatsApp Image 2026-09-01 at 9 01 19 PM" src="https://github.com/user-attachments/assets/170489b9-033e-4421-804d-472f61a1b42b" />
+
+
 
 - A new entry is added to the `employee_log` table each time a new record is inserted into the `employees` table.
+
+<img width="522" height="151" alt="image" src="https://github.com/user-attachments/assets/dc1477c0-d4d9-457a-a6f7-f43023b140cc" />
+
 
 ---
 
@@ -109,10 +113,12 @@ SELECT * FROM sensitive_data;
   
 
 **Expected Output:**
-<img width="412" height="358" alt="WhatsApp Image 2026-09-01 at 9 05 55 PM" src="https://github.com/user-attachments/assets/a359e11a-3f1e-44e2-8701-2be97cc18624" />
 
 
 - If an attempt is made to delete a record from `sensitive_data`, an error message is raised, e.g., `ERROR: Deletion not allowed on this table.`
+
+  <img width="990" height="68" alt="image" src="https://github.com/user-attachments/assets/83d2889a-dcaf-4d19-a880-0ed825a2fc65" />
+
 
 ---
 
@@ -123,12 +129,42 @@ SELECT * FROM sensitive_data;
 **code**:
   
   
+CREATE TABLE products (
+    product_id NUMBER PRIMARY KEY,
+    product_name VARCHAR2(50),
+    price NUMBER
+);
 
+ALTER TABLE products ADD last_modified TIMESTAMP;
+
+INSERT INTO products (product_id, product_name, price)
+VALUES (1, 'Laptop', 50000);
+
+CREATE OR REPLACE TRIGGER update_timestamp
+BEFORE UPDATE ON products
+FOR EACH ROW
+BEGIN
+    :NEW.last_modified := LOCALTIMESTAMP;
+END;
+/
+
+UPDATE products SET price = 55000
+WHERE product_id = 1;
+
+SELECT product_id, product_name, price,
+       TO_CHAR(last_modified, 'DD-MM-YYYY HH24:MI:SS')
+       AS last_modified
+FROM products;
 
 
 **Expected Output:**
 
+
+
 - The `last_modified` column in the `products` table is updated automatically to the current date and time when any record is updated.
+
+  <img width="749" height="121" alt="image" src="https://github.com/user-attachments/assets/aad9c5b5-e4ee-4c47-bbe1-5203a87da7b1" />
+
 
 ---
 
@@ -138,9 +174,44 @@ SELECT * FROM sensitive_data;
 - Write an **AFTER UPDATE** trigger on the `customer_orders` table to increment the counter in the `audit_log` table every time a record is updated.
 **code**:
 
+CREATE TABLE customer_orders (
+    order_id NUMBER PRIMARY KEY,
+    amount NUMBER
+);
+
+CREATE TABLE audit_log (
+    update_count NUMBER
+);
+
+INSERT INTO audit_log VALUES (0);
+INSERT INTO customer_orders VALUES (1, 5000);
+INSERT INTO customer_orders VALUES (2, 3000);
+
+CREATE OR REPLACE TRIGGER count_updates
+AFTER UPDATE ON customer_orders
+FOR EACH ROW
+BEGIN
+    UPDATE audit_log
+    SET update_count = update_count + 1;
+END;
+/
+
+UPDATE customer_orders SET amount = 6000
+WHERE order_id = 1;
+
+UPDATE customer_orders SET amount = 4000
+WHERE order_id = 2;
+
+SELECT * FROM audit_log;
+
 **Expected Output:**
 
+
+
 - The `audit_log` table will maintain a count of how many updates have been made to the `customer_orders` table.
+
+  <img width="1100" height="108" alt="image" src="https://github.com/user-attachments/assets/4077df72-23f2-40a7-ad54-5f9c4402f250" />
+
 
 ---
 
@@ -149,11 +220,30 @@ SELECT * FROM sensitive_data;
 - Write a **BEFORE INSERT** trigger on the `employees` table to check if the inserted salary meets a specific condition (e.g., salary must be greater than 3000).
 - If the condition is not met, raise an error to prevent the insert.
   **code**:
-  
+
+  CREATE OR REPLACE TRIGGER check_salary
+BEFORE INSERT ON employees
+FOR EACH ROW
+BEGIN
+    IF :NEW.salary <= 3000 OR :NEW.salary IS NULL THEN
+        RAISE_APPLICATION_ERROR(
+            -20002, 'Salary below minimum threshold.'
+        );
+    END IF;
+END;
+/
+
+INSERT INTO employees VALUES (103, 'Kumar', 2000);
 
 **Expected Output:**
 
+
+
+
 - If the inserted salary in the `employees` table is below the condition (e.g., salary < 3000), the insert operation is blocked, and an error message is raised, such as: `ERROR: Salary below minimum threshold.`
+
+  <img width="670" height="76" alt="image" src="https://github.com/user-attachments/assets/62b7b5a8-2033-48ec-ad75-0cf79eab1feb" />
+
 
 ## RESULT
 Thus, the PL/SQL trigger programs were written and executed successfully.
